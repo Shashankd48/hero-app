@@ -1,0 +1,3 @@
+- flask
+- nginx
+- database (mysql)

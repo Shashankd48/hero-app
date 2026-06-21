@@ -1,0 +1,53 @@
+services:
+  flask:
+    build: ./flask-app
+    image: multi-flask-app:latest
+    environment:
+      - DB_HOST=db
+      - DB_USER=herouser
+      - DB_PASSWORD=heropassword
+      - DB_NAME=herodb
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - flask
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  db:
+    image: mysql:latest
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=herodb
+      - MYSQL_USER=herouser
+      - MYSQL_PASSWORD=heropassword
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  db-data:
+
+networks:
+  app-network:
+    driver: bridge
